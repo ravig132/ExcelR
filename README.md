@@ -33,16 +33,6 @@ ExcelR/
 └── training-sessions/      # Training session notes and records
 ```
 
-## Training Progress
-
-This section is automatically updated whenever a new training-session record is added.
-
-\<!-- TRAINING-SESSIONS\:START -->
-
-*No training session records have been added yet.*
-
-\<!-- TRAINING-SESSIONS\:END -->
-
 ## Practical Learning
 
 This repository will gradually include:
