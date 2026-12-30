@@ -76,4 +76,5 @@ GitHub: [@ravig132](https://github.com/ravig132)
 - [Day 01 - Introduction to Programming](training-sessions/day-01.md)
 - [Day 02 - Introduction to Git and GitHub](training-sessions/day-02.md)
 - [Day 03 - Git Branching and Fetching](training-sessions/day-03.md)
+- [Day 04 - Java Data Types and Type Conversion](training-sessions/day-04.md)
 <!-- TRAINING-SESSIONS:END -->
