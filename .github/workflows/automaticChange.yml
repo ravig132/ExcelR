@@ -1,4 +1,5 @@
-name: Update Training README
+
+name: Automatic Training README Update
 
 on:
   push:
@@ -7,69 +8,138 @@ on:
       - main
     paths:
       - 'training-sessions/**'
+      - 'ExcelR/training-sessions/**'
+      - 'README.md'
+      - 'ExcelR/README.md'
+      - '.github/workflows/automaticChange.yml'
+
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
   update-readme:
+    name: Update Training Progress
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
 
       - name: Update README
+        shell: bash
         run: |
-          python - <<'PY'
+          python <<'PY'
           from pathlib import Path
 
-          readme = Path("README.md")
-          folder = Path("training-sessions")
+          # Detect README and training folder
+          if Path("README.md").exists():
+              readme = Path("README.md")
+              sessions_dir = Path("training-sessions")
+
+          elif Path("ExcelR/README.md").exists():
+              readme = Path("ExcelR/README.md")
+              sessions_dir = Path("ExcelR/training-sessions")
+
+          else:
+              raise FileNotFoundError(
+                  "README.md not found. "
+                  "Expected README.md or ExcelR/README.md"
+              )
+
+          print(f"README found: {readme}")
+
+          # Create training folder if missing
+          sessions_dir.mkdir(parents=True, exist_ok=True)
 
           content = readme.read_text(encoding="utf-8")
-          sessions = sorted(folder.rglob("*.md"))
 
-          lines = []
+          START = "<!-- TRAINING-SESSIONS:START -->"
+          END = "<!-- TRAINING-SESSIONS:END -->"
+
+          if START not in content or END not in content:
+              raise ValueError(
+                  "Training markers are missing in README.md"
+              )
+
+          # Find all session Markdown files
+          sessions = sorted(
+              sessions_dir.rglob("*.md")
+          )
+
+          session_lines = []
 
           for session in sessions:
+
+              # Ignore README files inside training folder
+              if session.name.lower() == "readme.md":
+                  continue
+
               title = session.stem.replace("-", " ").replace("_", " ")
-              for line in session.read_text(encoding="utf-8").splitlines():
+
+              # Extract title from Markdown heading
+              for line in session.read_text(
+                  encoding="utf-8"
+              ).splitlines():
+
                   if line.startswith("# "):
                       title = line[2:].strip()
                       break
 
+              # Generate relative GitHub link
               link = session.as_posix()
-              lines.append(f"- [{title}]({link})")
 
-          if not lines:
-              section = "_No training session records yet._"
+              session_lines.append(
+                  f"- [{title}]({link})"
+              )
+
+          # Generate progress section
+          if session_lines:
+              progress = "\n".join(session_lines)
           else:
-              section = "\n".join(lines)
+              progress = "_No training sessions added yet._"
 
-          start = "<!-- TRAINING-SESSIONS:START -->"
-          end = "<!-- TRAINING-SESSIONS:END -->"
+          # Replace only the marked section
+          before, remainder = content.split(START, 1)
+          _, after = remainder.split(END, 1)
 
-          before, remainder = content.split(start, 1)
-          _, after = remainder.split(end, 1)
-
-          updated = (
-              before + start + "\n"
-              + section + "\n"
-              + end + after
+          updated_content = (
+              before
+              + START + "\n"
+              + progress + "\n"
+              + END
+              + after
           )
 
-          readme.write_text(updated, encoding="utf-8")
+          readme.write_text(
+              updated_content,
+              encoding="utf-8"
+          )
+
+          print("README updated successfully!")
+          print(f"Total sessions: {len(session_lines)}")
+
           PY
 
-      - name: Commit README changes
+      - name: Commit and Push README
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add README.md
+          git add README.md ExcelR/README.md
 
-          if ! git diff --cached --quiet; then
-            git commit -m "docs: update training progress"
+          if git diff --cached --quiet; then
+            echo "No README changes required."
+          else
+            git commit -m "docs: automatically update training sessions"
             git push
+            echo "README successfully updated and pushed!"
           fi
