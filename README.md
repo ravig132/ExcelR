@@ -1,7 +1,5 @@
 # ExcelR Training & Learning Journey
 
-\<p align="center">   \<h2>ExcelR Training Repository\</h2>   \<p>Learning • Practicing • Building • Improving\</p> \</p>
-
 ## About This Repository
 
 Welcome to my ExcelR Training Repository!
