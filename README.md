@@ -82,3 +82,8 @@ GitHub: [@ravig132](https://github.com/ravig132)
 
 *This repository is a continuous record of my learning, practice, and technical growth during ExcelR training.*
 
+## Training Progress
+
+<!-- TRAINING-SESSIONS:START -->
+- [Day 01 - Introduction to Programming](training-sessions/day-01.md)
+<!-- TRAINING-SESSIONS:END -->
