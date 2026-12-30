@@ -1,0 +1,75 @@
+name: Update Training README
+
+on:
+  push:
+    branches:
+      - master
+      - main
+    paths:
+      - 'training-sessions/**'
+
+permissions:
+  contents: write
+
+jobs:
+  update-readme:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Update README
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          readme = Path("README.md")
+          folder = Path("training-sessions")
+
+          content = readme.read_text(encoding="utf-8")
+          sessions = sorted(folder.rglob("*.md"))
+
+          lines = []
+
+          for session in sessions:
+              title = session.stem.replace("-", " ").replace("_", " ")
+              for line in session.read_text(encoding="utf-8").splitlines():
+                  if line.startswith("# "):
+                      title = line[2:].strip()
+                      break
+
+              link = session.as_posix()
+              lines.append(f"- [{title}]({link})")
+
+          if not lines:
+              section = "_No training session records yet._"
+          else:
+              section = "\n".join(lines)
+
+          start = "<!-- TRAINING-SESSIONS:START -->"
+          end = "<!-- TRAINING-SESSIONS:END -->"
+
+          before, remainder = content.split(start, 1)
+          _, after = remainder.split(end, 1)
+
+          updated = (
+              before + start + "\n"
+              + section + "\n"
+              + end + after
+          )
+
+          readme.write_text(updated, encoding="utf-8")
+          PY
+
+      - name: Commit README changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add README.md
+
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: update training progress"
+            git push
+          fi
